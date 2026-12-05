@@ -1,6 +1,6 @@
 'use client'
 
-import Dropdown from '@/components/ui/Dropdown'
+import LibrarySortDropdown from '@/app/(main)/library/[library]/LibrarySortDropdown'
 import MetadataEditTable, { MetadataEditTableItem } from '@/components/ui/MetadataEditTable'
 import TextInput from '@/components/ui/TextInput'
 import { useLibrary } from '@/contexts/LibraryContext'
@@ -11,15 +11,18 @@ import { useLocale } from 'next-intl'
 import { useEffect, useMemo, useState, useTransition } from 'react'
 import { deleteNarrator, saveNarrator } from './actions'
 
-type NarratorSortOrder = 'name-asc' | 'name-desc' | 'books-desc' | 'books-asc'
+interface NarratorSort {
+  by: 'name' | 'numBooks'
+  descending: boolean
+}
 
 export default function NarratorsClient({ libraryId, narrators }: { libraryId: string; narrators: NarratorObject[] }) {
   const { showToast } = useGlobalToast()
-  const { setItemCount } = useLibrary()
+  const { setItemCount, setToolbarExtras } = useLibrary()
   const t = useTypeSafeTranslations()
   const locale = useLocale()
   const [nameFilter, setNameFilter] = useState('')
-  const [sortOrder, setSortOrder] = useState<NarratorSortOrder>('name-asc')
+  const [sort, setSort] = useState<NarratorSort>({ by: 'name', descending: false })
   const [isPending, startTransition] = useTransition()
 
   const visibleNarrators = useMemo(() => {
@@ -30,18 +33,11 @@ export default function NarratorsClient({ libraryId, narrators }: { libraryId: s
       .filter((narrator) => narrator.name.toLocaleLowerCase(locale).includes(query))
       .sort((a, b) => {
         const byName = collator.compare(a.name, b.name)
-        switch (sortOrder) {
-          case 'name-desc':
-            return -byName
-          case 'books-desc':
-            return b.numBooks - a.numBooks || byName
-          case 'books-asc':
-            return a.numBooks - b.numBooks || byName
-          default:
-            return byName
-        }
+        if (sort.by === 'name') return sort.descending ? -byName : byName
+        const bookCountOrder = sort.descending ? b.numBooks - a.numBooks : a.numBooks - b.numBooks
+        return bookCountOrder || byName
       })
-  }, [locale, nameFilter, narrators, sortOrder])
+  }, [locale, nameFilter, narrators, sort])
 
   useEffect(() => {
     setItemCount(narrators.length)
@@ -49,6 +45,41 @@ export default function NarratorsClient({ libraryId, narrators }: { libraryId: s
       setItemCount(null)
     }
   }, [narrators.length, setItemCount])
+
+  useEffect(() => {
+    return () => setToolbarExtras(null)
+  }, [setToolbarExtras])
+
+  useEffect(() => {
+    setToolbarExtras(
+      narrators.length > 0 ? (
+        <>
+          <TextInput
+            className="min-w-0 text-xs sm:w-48 sm:flex-none"
+            ariaLabel={t('LabelFilterByName')}
+            placeholder={t('LabelFilterByName')}
+            size="small"
+            type="search"
+            value={nameFilter}
+            onChange={setNameFilter}
+            clearable
+          />
+          <LibrarySortDropdown
+            items={[
+              { value: 'name', text: t('LabelName') },
+              { value: 'numBooks', text: t('LabelNumberOfBooks') }
+            ]}
+            sortBy={sort.by}
+            descending={sort.descending}
+            onChange={(value) => {
+              const by = value === 'numBooks' ? 'numBooks' : 'name'
+              setSort((current) => ({ by, descending: current.by === by && !current.descending }))
+            }}
+          />
+        </>
+      ) : null
+    )
+  }, [nameFilter, narrators.length, setToolbarExtras, sort, t])
 
   const handleSave = async (item: MetadataEditTableItem, newName: string) => {
     if (isPending) return
@@ -78,23 +109,6 @@ export default function NarratorsClient({ libraryId, narrators }: { libraryId: s
 
   return (
     <div className="mx-auto max-w-2xl">
-      {narrators.length > 0 && (
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end">
-          <TextInput className="min-w-0 flex-1" label={t('LabelFilterByName')} type="search" value={nameFilter} onChange={setNameFilter} clearable />
-          <Dropdown
-            className="sm:w-56"
-            label={t('LabelSortBy')}
-            value={sortOrder}
-            onChange={(value) => setSortOrder(value as NarratorSortOrder)}
-            items={[
-              { value: 'name-asc', text: t('LabelSortNameAscending') },
-              { value: 'name-desc', text: t('LabelSortNameDescending') },
-              { value: 'books-desc', text: t('LabelSortMostBooks') },
-              { value: 'books-asc', text: t('LabelSortFewestBooks') }
-            ]}
-          />
-        </div>
-      )}
       <MetadataEditTable
         libraryId={libraryId}
         items={narrators}

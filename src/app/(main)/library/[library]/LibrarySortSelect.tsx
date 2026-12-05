@@ -1,10 +1,11 @@
 'use client'
 
-import Dropdown, { DropdownItem } from '@/components/ui/Dropdown'
+import { DropdownItem } from '@/components/ui/Dropdown'
 import { LibrarySettingKey, useLibrary } from '@/contexts/LibraryContext'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { EntityType } from '@/types/api'
 import { useCallback, useEffect, useMemo } from 'react'
+import LibrarySortDropdown from './LibrarySortDropdown'
 
 interface LibrarySortSelectProps {
   entityType?: EntityType
@@ -161,49 +162,5 @@ export default function LibrarySortSelect({ entityType = 'items', libraryMediaTy
     }
   }, [availableItems, currentSortBy, isSeries, isAuthors, updateSetting])
 
-  const sortItems = useMemo(() => {
-    // Clone items to avoid mutating the memoized arrays
-    const items = availableItems.map((item) => ({ ...item }))
-
-    // Add sort direction arrow to the selected sort item
-    if (currentSortBy) {
-      const selectedItem = items.find((i) => i.value === currentSortBy)
-      if (selectedItem) {
-        selectedItem.rightIcon = (
-          <span className="material-symbols text-xl text-yellow-400" aria-label={currentSortDesc ? t('LabelSortDescending') : t('LabelSortAscending')}>
-            {currentSortDesc ? 'expand_more' : 'expand_less'}
-          </span>
-        )
-      }
-    }
-
-    return items
-  }, [t, availableItems, currentSortBy, currentSortDesc])
-
-  const rightIcon = useMemo(() => {
-    return (
-      <span className="material-symbols text-lg text-yellow-400" aria-label={currentSortDesc ? t('LabelSortDescending') : t('LabelSortAscending')}>
-        {currentSortDesc ? 'expand_more' : 'expand_less'}
-      </span>
-    )
-  }, [currentSortDesc, t])
-
-  return (
-    <div className="relative h-9 min-w-0 max-sm:w-auto max-sm:max-w-none max-sm:flex-none sm:w-48 sm:max-w-48 sm:flex-none">
-      <Dropdown
-        value={currentSortBy}
-        items={sortItems}
-        onChange={handleSortChange}
-        size="auto"
-        rightIcon={rightIcon}
-        className="h-full text-xs"
-        highlightSelected={true}
-        menuMaxHeight="none"
-        usePortal
-        wrapText
-        ariaLabel={t('LabelSortBy')}
-        mobileIcon={'sort'}
-      />
-    </div>
-  )
+  return <LibrarySortDropdown items={availableItems} sortBy={currentSortBy} descending={currentSortDesc} onChange={handleSortChange} />
 }
