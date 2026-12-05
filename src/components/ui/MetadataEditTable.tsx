@@ -20,6 +20,7 @@ export interface MetadataEditTableItem {
 
 interface MetadataEditTableProps {
   items: MetadataEditTableItem[]
+  visibleItems?: MetadataEditTableItem[]
   onItemEditSaveClick: (item: MetadataEditTableItem, newName: string) => Promise<void>
   onItemDeleteClick: (item: MetadataEditTableItem) => Promise<void>
   listType: MetadataListType
@@ -58,7 +59,14 @@ const LIST_TYPE_STRINGS: Record<MetadataListType, ListTypeStrings> = {
   }
 }
 
-export default function MetadataEditTable({ items, onItemEditSaveClick, onItemDeleteClick, listType, libraryId }: MetadataEditTableProps) {
+export default function MetadataEditTable({
+  items,
+  visibleItems = items,
+  onItemEditSaveClick,
+  onItemDeleteClick,
+  listType,
+  libraryId
+}: MetadataEditTableProps) {
   const t = useTypeSafeTranslations()
   const strings = LIST_TYPE_STRINGS[listType]
   const showNumBooks = listType === 'Narrator'
@@ -269,12 +277,18 @@ export default function MetadataEditTable({ items, onItemEditSaveClick, onItemDe
 
   return (
     <>
-      <SimpleDataTable
-        data={items}
-        columns={columns}
-        getRowKey={(item) => item.id}
-        renderRow={(item) => <Fragment key={item.id}>{item.id === editedItem?.id ? renderEditRow(item) : renderDisplayRow(item)}</Fragment>}
-      />
+      {visibleItems.length ? (
+        <SimpleDataTable
+          data={visibleItems}
+          columns={columns}
+          getRowKey={(item) => item.id}
+          renderRow={(item) => <Fragment key={item.id}>{item.id === editedItem?.id ? renderEditRow(item) : renderDisplayRow(item)}</Fragment>}
+        />
+      ) : (
+        <p role="status" className="text-foreground py-10 text-center text-xl">
+          {t('MessageNoResults')}
+        </p>
+      )}
       <ConfirmDialog
         isOpen={showConfirmDialog}
         message={
