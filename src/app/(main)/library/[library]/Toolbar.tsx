@@ -8,7 +8,7 @@ import { isLibraryIssuesPage } from '@/hooks/useLibraryRouteGuard'
 import { usePathname, useSearchParams } from 'next/navigation'
 
 // Pages that should show item count and toolbar extras
-const BOOKSHELF_PAGE_PATTERNS = ['/items', '/issues', '/series', '/collections', '/playlists', '/authors']
+const BOOKSHELF_PAGE_PATTERNS = ['/items', '/issues', '/series', '/collections', '/playlists', '/authors', '/narrators']
 
 export default function Toolbar() {
   const pathname = usePathname()
@@ -69,8 +69,7 @@ export default function Toolbar() {
     onContextMenuAction?.(action)
   }
 
-  const showBookshelfSummary =
-    !isSearchPage && (isBookshelfPage || isCollectionDetailPage || isPlaylistDetailPage || isNarratorsPage) && itemCount !== null && !isSeriesDetailPage
+  const showBookshelfSummary = !isSearchPage && (isBookshelfPage || isCollectionDetailPage || isPlaylistDetailPage) && itemCount !== null && !isSeriesDetailPage
   const showSeriesDetailSummary = !isSearchPage && isSeriesDetailPage && itemCount !== null
   const showSearchSummary = isSearchPage && searchQuery
   // Wait for itemCount so the mobile count badge is present before flex filter/sort measure their widths
