@@ -11,18 +11,14 @@ import { useLocale } from 'next-intl'
 import { useEffect, useMemo, useState, useTransition } from 'react'
 import { deleteNarrator, saveNarrator } from './actions'
 
-interface NarratorSort {
-  by: 'name' | 'numBooks'
-  descending: boolean
-}
-
 export default function NarratorsClient({ libraryId, narrators }: { libraryId: string; narrators: NarratorObject[] }) {
   const { showToast } = useGlobalToast()
-  const { setItemCount, setToolbarExtras } = useLibrary()
+  const { isSettingsLoaded, narratorSort, setItemCount, setToolbarExtras, updateSetting } = useLibrary()
   const t = useTypeSafeTranslations()
   const locale = useLocale()
   const [nameFilter, setNameFilter] = useState('')
-  const [sort, setSort] = useState<NarratorSort>({ by: 'name', descending: false })
+  const sortBy = narratorSort?.by === 'numBooks' ? 'numBooks' : 'name'
+  const descending = narratorSort?.descending === true
   const [isPending, startTransition] = useTransition()
 
   const visibleNarrators = useMemo(() => {
@@ -33,11 +29,11 @@ export default function NarratorsClient({ libraryId, narrators }: { libraryId: s
       .filter((narrator) => narrator.name.toLocaleLowerCase(locale).includes(query))
       .sort((a, b) => {
         const byName = collator.compare(a.name, b.name)
-        if (sort.by === 'name') return sort.descending ? -byName : byName
-        const bookCountOrder = sort.descending ? b.numBooks - a.numBooks : a.numBooks - b.numBooks
+        if (sortBy === 'name') return descending ? -byName : byName
+        const bookCountOrder = descending ? b.numBooks - a.numBooks : a.numBooks - b.numBooks
         return bookCountOrder || byName
       })
-  }, [locale, nameFilter, narrators, sort])
+  }, [descending, locale, nameFilter, narrators, sortBy])
 
   useEffect(() => {
     setItemCount(narrators.length)
@@ -52,7 +48,7 @@ export default function NarratorsClient({ libraryId, narrators }: { libraryId: s
 
   useEffect(() => {
     setToolbarExtras(
-      narrators.length > 0 ? (
+      isSettingsLoaded && narrators.length > 0 ? (
         <>
           <TextInput
             className="min-w-0 text-xs sm:w-48 sm:flex-none"
@@ -69,17 +65,17 @@ export default function NarratorsClient({ libraryId, narrators }: { libraryId: s
               { value: 'name', text: t('LabelName') },
               { value: 'numBooks', text: t('LabelNumberOfBooks') }
             ]}
-            sortBy={sort.by}
-            descending={sort.descending}
+            sortBy={sortBy}
+            descending={descending}
             onChange={(value) => {
               const by = value === 'numBooks' ? 'numBooks' : 'name'
-              setSort((current) => ({ by, descending: current.by === by && !current.descending }))
+              updateSetting('narratorSort', { by, descending: sortBy === by && !descending })
             }}
           />
         </>
       ) : null
     )
-  }, [nameFilter, narrators.length, setToolbarExtras, sort, t])
+  }, [descending, isSettingsLoaded, nameFilter, narrators.length, setToolbarExtras, sortBy, t, updateSetting])
 
   const handleSave = async (item: MetadataEditTableItem, newName: string) => {
     if (isPending) return
