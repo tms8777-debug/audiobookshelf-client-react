@@ -8,6 +8,11 @@ import { getLibrarySortFilterUpdates } from '@/lib/libraryMediaTypeSortFilter'
 import { BookshelfView, Library, LibraryFilterData } from '@/types/api'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 
+interface NarratorSort {
+  by: 'name' | 'numBooks'
+  descending: boolean
+}
+
 // Per-library settings (stored separately for each library)
 interface PerLibrarySettings {
   orderBy: string
@@ -18,6 +23,7 @@ interface PerLibrarySettings {
   seriesFilterBy: string
   authorSortBy: string
   authorSortDesc: boolean
+  narratorSort: NarratorSort
 }
 
 // Global settings (shared across all libraries)
@@ -41,7 +47,8 @@ const DEFAULT_PER_LIBRARY_SETTINGS: PerLibrarySettings = {
   seriesSortDesc: false,
   seriesFilterBy: 'all',
   authorSortBy: 'name',
-  authorSortDesc: false
+  authorSortDesc: false,
+  narratorSort: { by: 'name', descending: false }
 }
 
 const DEFAULT_GLOBAL_SETTINGS: GlobalSettings = {
@@ -64,7 +71,8 @@ const PER_LIBRARY_KEYS: (keyof PerLibrarySettings)[] = [
   'seriesSortDesc',
   'seriesFilterBy',
   'authorSortBy',
-  'authorSortDesc'
+  'authorSortDesc',
+  'narratorSort'
 ]
 
 interface LibraryContextType extends LibrarySettings {
